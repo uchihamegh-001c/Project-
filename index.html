@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>New Year 2026 Quest</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:#020b2d;
+  font-family:Poppins,sans-serif;
+  touch-action: manipulation;
+}
+
+/* Prevent mobile zoom on double tap */
+* {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* 🎁 Gift */
+#gift{
+  position:absolute;
+  top:40%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:15vw; /* Responsive font size */
+  cursor:pointer;
+  animation:pulse 1.5s infinite;
+  z-index:10;
+}
+@keyframes pulse{
+  50%{transform:translate(-50%,-50%) scale(1.15)}
+}
+
+/* Countdown inside card */
+#cardCountdown{
+  font-size:5vw;
+  font-weight:700;
+  color:red;
+  margin-bottom:10px;
+  text-align:center;
+}
+
+/* Countdown before game */
+#countdown{
+  position:absolute;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-size:18vw;
+  color:gold;
+  font-weight:bold;
+  text-shadow:0 0 25px gold;
+  z-index:20;
+  pointer-events:none;
+}
+
+/* Game */
+canvas{
+  display:none;
+  background:linear-gradient(#7ec8ff,#eafcff);
+  z-index:5;
+  touch-action: none;
+}
+
+/* Message */
+#message{
+  position:absolute;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  font-size:6vw;
+  color:gold;
+  text-align:center;
+  text-shadow:0 0 20px gold;
+  z-index:20;
+  pointer-events:none;
+}
+
+/* Card & Fireworks */
+#cardContainer{
+  position:absolute;
+  inset:0;
+  display:none;
+  z-index:30;
+}
+
+#fireworksCanvas{
+  position:absolute;
+  inset:0;
+  z-index:1;
+}
+
+#card{
+  position:relative;
+  max-width:90%;
+  margin:5vh auto;
+  padding:8vw 5vw;
+  border-radius:5vw;
+  background:radial-gradient(circle at top,#1a1a50,#0b0b2d);
+  color:#fff8dc;
+  text-align:center;
+  position:relative;
+  z-index:2;
+  box-shadow: 0 0 8vw rgba(255,215,0,0.5),0 2vw 10vw rgba(0,0,0,0.4);
+  border:0.5vw solid gold;
+  overflow:hidden;
+  animation:cardIn 1.5s ease forwards;
+}
+
+.card::before{
+  content:"";
+  position:absolute;
+  inset:-1vw;
+  border-radius:6vw;
+  background:linear-gradient(90deg,transparent,gold,transparent);
+  animation:shine 3s linear infinite;
+  z-index:-1;
+}
+
+@keyframes shine{
+  from{background-position:0%}
+  to{background-position:200%}
+}
+
+@keyframes cardIn{
+  from{transform:scale(0) rotate(-15deg);opacity:0}
+  to{transform:scale(1) rotate(0);opacity:1}
+}
+
+.card h1{
+  font-family:'Great Vibes',cursive;
+  font-size:12vw;
+  color:red;
+  text-shadow:0 0 2vw gold,0 0 4vw red,0 0 6vw gold;
+  margin:2vw 0;
+}
+
+.line{
+  width:40%;
+  height:0.5vw;
+  background:gold;
+  margin:4vw auto;
+  box-shadow:0 0 2vw gold;
+}
+
+.card p{
+  white-space:pre-line;
+  line-height:1.8;
+  font-size:4vw;
+}
+</style>
+</head>
+<body>
+
+<div id="gift">🎁</div>
+<div id="countdown"></div>
+<canvas id="game"></canvas>
+<div id="message"></div>
+
+<div id="cardContainer">
+  <canvas id="fireworksCanvas"></canvas>
+  <div id="card" class="card">
+    <div id="cardCountdown"></div>
+    <p style="opacity:.85">
+Nights are dark but days are light,
+Wish your life will always be bright,
+So my Dear don't get Fear,
+Because,
+God gift us a "Brand New Year"
+    </p>
+    <h1>Happy New Year 2026</h1>
+    <div class="line"></div>
+    <p>Wishing you and your family a year filled with love & laughter ✨</p>
+  </div>
+</div>
+
+<audio id="bgMusic" loop src="https://cdn.pixabay.com/audio/2023/05/30/audio_9b741a6f9c.mp3"></audio>
+<audio id="sndFlap" src="https://cdn.pixabay.com/audio/2022/03/10/audio_71c9d48d0a.mp3"></audio>
+<audio id="sndLose" src="https://cdn.pixabay.com/audio/2022/03/15/audio_96e6e2f66b.mp3"></audio>
+<audio id="sndWin" src="https://cdn.pixabay.com/audio/2022/03/15/audio_dadfdbd6c4.mp3"></audio>
+
+<script>
+const gift=document.getElementById("gift");
+const countdown=document.getElementById("countdown");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
+const cardContainer=document.getElementById("cardContainer");
+const fireworksCanvas=document.getElementById("fireworksCanvas");
+const fCtx=fireworksCanvas.getContext("2d");
+const cardCountdown=document.getElementById("cardCountdown");
+
+const bgMusic=document.getElementById("bgMusic");
+const sndFlap=document.getElementById("sndFlap");
+const sndLose=document.getElementById("sndLose");
+const sndWin=document.getElementById("sndWin");
+
+canvas.width=innerWidth;
+canvas.height=innerHeight;
+fireworksCanvas.width=innerWidth;
+fireworksCanvas.height=innerHeight;
+
+let bird,pipes=[],running,startTime,lastPipe=0;
+let fireworks=[];
+
+/* ---------- FIREWORKS ---------- */
+function Firework(x,y){
+  this.x=x; this.y=y; this.p=[];
+  for(let i=0;i<30;i++){
+    this.p.push({x:this.x,y:this.y,vx:(Math.random()-0.5)*6,vy:(Math.random()-0.5)*6,alpha:1,color:`hsl(${Math.random()*360},100%,60%)`});
+  }
+}
+Firework.prototype.update=function(){this.p.forEach(p=>{p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.alpha-=0.02;}); this.p=this.p.filter(p=>p.alpha>0);}
+Firework.prototype.draw=function(){this.p.forEach(p=>{fCtx.globalAlpha=p.alpha; fCtx.fillStyle=p.color; fCtx.beginPath(); fCtx.arc(p.x,p.y,3,0,Math.PI*2); fCtx.fill();}); fCtx.globalAlpha=1;}
+function drawFireworks(){fCtx.clearRect(0,0,fireworksCanvas.width,fireworksCanvas.height); fireworks.forEach(f=>{f.update(); f.draw();}); fireworks=fireworks.filter(f=>f.p.length>0); if(fireworks.length>0) requestAnimationFrame(drawFireworks);}
+
+/* ---------- GAME ---------- */
+function drawBird(){
+  ctx.fillStyle="yellow";
+  ctx.beginPath();
+  ctx.ellipse(bird.x,bird.y,bird.y<0?16:18,bird.y<0?12:14,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="orange";
+  const wingOffset=Math.sin(Date.now()/100)*8;
+  ctx.beginPath();
+  ctx.moveTo(bird.x+16,bird.y);
+  ctx.lineTo(bird.x+28,bird.y-5+wingOffset/2);
+  ctx.lineTo(bird.x+28,bird.y+5-wingOffset/2);
+  ctx.fill();
+  ctx.fillStyle="black";
+  ctx.beginPath();
+  ctx.arc(bird.x+8,bird.y-4,2,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawPipes(){
+  pipes.forEach(p=>{
+    const gradTop=ctx.createLinearGradient(p.x,0,p.x,p.top);
+    gradTop.addColorStop(0,"#2e8b57");
+    gradTop.addColorStop(1,"#1e5f3f");
+    ctx.fillStyle=gradTop;
+    ctx.fillRect(p.x,0,p.w,p.top);
+
+    const gradBot=ctx.createLinearGradient(p.x,p.top+p.gap,p.x,canvas.height);
+    gradBot.addColorStop(0,"#2e8b57");
+    gradBot.addColorStop(1,"#1e5f3f");
+    ctx.fillStyle=gradBot;
+    ctx.fillRect(p.x,p.top+p.gap,p.w,canvas.height-p.top-p.gap);
+
+    ctx.fillStyle="#246b45";
+    ctx.fillRect(p.x-4,p.top-15,p.w+8,15);
+    ctx.fillRect(p.x-4,p.top+p.gap,p.w+8,15);
+  });
+}
+
+function collision(){return pipes.some(p=>bird.x+18>p.x && bird.x-18<p.x+p.w && (bird.y-14<p.top || bird.y+14>p.top+p.gap));}
+
+function loop(){
+  if(!running) return;
+  if((Date.now()-startTime)/1000>=8){ endGame(true); return; }
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  bird.v+=0.5; bird.y+=bird.v;
+  if(Date.now()-lastPipe>1800){pipes.push({x:canvas.width,w:70,gap:200,top:Math.random()*(canvas.height-400)+120}); lastPipe=Date.now();}
+  pipes.forEach(p=>p.x-=3); pipes=pipes.filter(p=>p.x>-100);
+  drawBird(); drawPipes();
+  if(collision()){ endGame(false); return; }
+  requestAnimationFrame(loop);
+}
+
+function showCountdown(next){
+  let n=3; countdown.style.display="flex"; countdown.textContent=n;
+  const i=setInterval(()=>{ n--; if(n===0){clearInterval(i);countdown.style.display="none"; next();}else countdown.textContent=n; },1000);
+}
+
+function startGame(){
+  canvas.style.display="block";
+  bird={x:140,y:canvas.height/2,v:0};
+  pipes=[]; lastPipe=0; running=true; startTime=Date.now();
+  bgMusic.volume=0.4; bgMusic.play(); requestAnimationFrame(loop);
+}
+
+function endGame(win){
+  running=false; bgMusic.pause(); bgMusic.currentTime=0;
+  canvas.style.display="none"; message.style.display="flex";
+  message.textContent = win ? "🏆 You have won the New Year Quest!" : "❌ Game Over";
+  win ? sndWin.play() : sndLose.play();
+  cardContainer.style.display="block";
+  for(let i=0;i<5;i++) fireworks.push(new Firework(Math.random()*innerWidth,Math.random()*innerHeight/2));
+  drawFireworks();
+  function updateCardCountdown(){
+    const now=Date.now(); const target=new Date("January 1, 2026 00:00:00").getTime();
+    const diff=Math.max(0,target-now);
+    let hrs=Math.floor((diff/1000/60/60)%24);
+    let mins=Math.floor((diff/1000/60)%60);
+    let secs=Math.floor((diff/1000)%60);
+    cardCountdown.textContent=`Countdown: ${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    requestAnimationFrame(updateCardCountdown);
+  }
+  updateCardCountdown();
+  setTimeout(()=>{message.style.display="none";},3000);
+}
+
+gift.addEventListener("click",()=>{
+  gift.style.display="none"; showCountdown(startGame);
+});
+
+canvas.addEventListener("touchstart",e=>{e.preventDefault(); if(running){bird.v=-9;sndFlap.currentTime=0;sndFlap.play();}});
+canvas.addEventListener("click",()=>{if(running){bird.v=-9;sndFlap.currentTime=0;sndFlap.play();}});
+</script>
+</body>
+</html>
